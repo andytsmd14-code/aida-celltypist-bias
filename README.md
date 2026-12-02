@@ -60,7 +60,7 @@ Each cell is the slope of macro-F1 in percentage points (pp) per +10% same-ethni
 
 Over the full range with all 32 labels, every cohort has a positive macro-F1 slope with a CI that excludes zero. The effect is small: roughly +0.4 to +2.4 pp from 0% to 60%.
 
-The fine-label columns exist because the coarse labels are unreliable as a measure of the same-ethnicity effect. The Indian donors in every reference pool are labeled only at the coarse level (Result 3), so coarse-label F1 also shifts as those donors leave the reference. In the other cohorts, the coarse labels are mainly cells that AIDA flagged in QC (for example `flagged_NK_low_exp`, `flagged_platelet_sum`). Dropping the coarse labels removes their own F1 from the average. It does not remove their full influence: a `naive B cell` predicted as `B cell` still counts as a `naive B cell` error.
+The fine-label columns exist because the coarse labels are unreliable as a measure of the same-ethnicity effect. The Indian donors in every reference pool are labeled only at the coarse level (Result 3), so coarse-label F1 also shifts as those donors leave the reference. In the other cohorts, four of the coarse labels (`B cell`, `T cell`, `natural killer cell`, `myeloid cell`) consist of 74–98% cells that AIDA flagged in QC, mostly `flagged_platelet_sum`. `plasma cell` and `platelet` are ordinary labels with no finer subtype in AIDA; counting them as fine labels instead leaves every conclusion below unchanged (Korean fine-label slope −0.03 pp [−0.08, 0.01]). Dropping the coarse labels removes their own F1 from the average. It does not remove their full influence: a `naive B cell` predicted as `B cell` still counts as a `naive B cell` error.
 
 Restricted to the 26 fine labels, the trend holds in five cohorts. **Korean is the exception:** its gain comes entirely from the coarse labels. Its fine-label slope is indistinguishable from zero over the full range (CI includes zero) and significantly negative over 0–60%.
 
@@ -91,13 +91,16 @@ The consistent gains are in generic NK cells and several T cell subsets. Each ga
 
 The Indian cohort's 20 query donors carry only six labels: `T cell` (18,054 cells), `natural killer cell` (6,335), `myeloid cell` (3,307), `B cell` (2,543), `platelet` (459), and `plasma cell` (42). The other 25 labels have zero query cells. They appear only in predictions, so their F1 is 0, and this pulls macro-F1 down to 0.09–0.17. The low score reflects label granularity, not poor annotation: F1 for the six labels present rises from 0.28–0.88 at 0% to 0.58–0.96 at 10%.
 
-This matters beyond the Indian cohort itself. The 30 Indian donors are part of the "other ethnicities" pool for every other cohort, so a 0% reference contains about three of them on average. Their cells add many coarse-labeled training examples, and raising the same-ethnicity proportion removes them. The per-cell-type results for coarse labels, and the SG Chinese analyses below, are partly affected by this.
+This matters beyond the Indian cohort itself. The 30 Indian donors are part of the "other ethnicities" pool for every other cohort, so a 0% reference contains about three of them on average. Their cells add many coarse-labeled training examples, and raising the same-ethnicity proportion removes them. The per-cell-type results for coarse labels are partly affected by this.
 
-### 4. SG Chinese: B cells and NK cells (being revised)
+**Example: SG Chinese generic B and NK cells.** As the SG Chinese proportion grows, generic `B cell` F1 falls (−0.51 pp per +10% [−0.62, −0.39]) and generic `natural killer cell` F1 rises (+0.46 pp [0.35, 0.57]). Both trends were first explained as ethnic differences in label composition, since SG Chinese donors carry fewer generic B and NK cells than the other-ethnicity pool. Most of that contrast comes from Indian donors, whose B and NK cells all carry the generic label:
 
-**B cells.** Generic `B cell` F1 falls from 0.499 at 0% to 0.449 at 100% (Kendall τ = −0.587, p = 0.013, on the 11 proportion means). Precision (0.595 → 0.543) and recall (0.433 → 0.384) both drop. The original explanation was training-example depletion: 4.8% of SG Chinese B cells carry the generic label, versus 11.6% in the other-ethnicity pool. Much of that 11.6% comes from Indian donors, whose B cells are all labeled generic `B cell` (3,572 of the pool's 8,048 generic B cells). Without Indian donors the pool figure is 6.8%, and Japanese donors (4.5%) have fewer than SG Chinese. The decline therefore partly reflects Indian donors leaving the reference as the SG Chinese proportion rises. A re-analysis without Indian donors is in progress.
+| Generic share | SG Chinese | Other, with Indian | Other, without Indian | Range across other groups (without Indian) |
+|---|---|---|---|---|
+| `B cell` / all B cells | 4.8% | 11.6% | 6.8% | 4.5% (Japanese) – 10.6% (Korean) |
+| `natural killer cell` / all NK cells | 6.7% | 13.6% | 8.1% | 3.7% (Japanese) – 11.1% (Korean) |
 
-**NK cells.** Generic `natural killer cell` F1 rises from 0.601 to 0.675, and 100% beat 0% in 32 of the 33 runs that have both proportions. The query's generic NK cells are all QC-flagged (`flagged_NK_low_exp` 60%, `flagged_platelet_sum` 40%), as are those of SG Chinese reference donors (68% / 32%). In the other-ethnicity pool, 43.6% are `NK_unknown` (9,199 cells). That count matches the expected number of Indian generic NK cells (about 9,500, estimated from the Indian query), so `NK_unknown` is probably the Indian cohort's coarse NK label. This is being checked. If it holds, the remaining contrast is between QC-flag types (about 28% low-expression and 72% platelet-flagged in non-Indian, non-SG Chinese donors). That points to differences in sample processing between sites rather than a biological NK subtype.
+Without Indian donors, the B cell gap shrinks from 2.4× to 1.4× and rests largely on Korean donors; Japanese donors have fewer generic B cells than SG Chinese. For NK cells, 43.6% of the pool's generic NK cells were labeled `NK_unknown`, which looked like an NK population absent from SG Chinese donors. All 9,199 of them come from Indian donors (the only other 336 are from donors of unknown ethnicity, who are in no reference pool), so `NK_unknown` is the Indian cohort's coarse NK label, not an NK subtype. Without Indian donors, generic NK cells in every group are QC-flagged and differ only in flag type: SG Chinese 66% `flagged_NK_low_exp` and 34% `flagged_platelet_sum`, other groups 28% and 72%. This points to sample processing rather than biology. Whether the two F1 trends persist without Indian donors in the reference cannot be tested without retraining. Label counts are from `aida_A_checks.ipynb`.
 
 ---
 
@@ -105,11 +108,11 @@ This matters beyond the Indian cohort itself. The 30 Indian donors are part of t
 
 - **Indian donors in every reference pool.** Their coarse-only labels affect the coarse-label results. Reference donor lists were not saved, so their effect cannot be removed after the fact without re-running.
 - **Ethnicity is confounded with sampling site.** The three Singaporean cohorts were collected in Singapore, and each other cohort comes from its own country (to be confirmed against the `institute` field). Same-ethnicity references are also same-site, same-batch references, so this design cannot separate ethnicity from batch effects.
-- **Training set size changes with proportion.** Donors from different cohorts contribute different numbers of cells, so the total number of reference cells shifts as the proportion changes.
+- **Training set size changes with proportion.** Donors contribute different numbers of cells on average, from 1,442 (Indian) to 2,226 (Korean). The reference size therefore shifts with the proportion, in different directions for different cohorts. An SG Chinese reference shrinks by about a fifth from 0% to 100% (1,538 cells per SG Chinese donor vs about 1,960 in the pool), so its F1 gain occurs despite less training data. Korean (+25%) and Thai (+14%) references grow, so part of their gain could come from more training cells.
 - **One fixed query per cohort.** All runs share the same 20 query donors; the confidence intervals describe this query only.
-- **Coarse and QC-flagged labels in macro-F1.** They remain in the headline macro-F1. The fine-label analysis drops them only when averaging; cells the model predicts as coarse labels still lower the fine labels' recall. Removing the effect fully would need retraining without Indian donors.
+- **QC-flagged cells as training and query labels.** About 7% of non-Indian cells carry a coarse label, and most of those (74–98% for B, T, NK, and myeloid cells) are cells AIDA flagged in QC. They remain in the headline macro-F1. The fine-label analysis drops them only when averaging; cells the model predicts as coarse labels still lower the fine labels' recall. Removing the effect fully would need retraining without Indian donors.
 - **Rare cell types.** Several labels have fewer than 30 query cells.
-- **Expression input not yet verified.** CellTypist warned on every run that the input does not look like log1p-normalised counts (training used `check_expression=False`). The normalisation of `AIDA.h5ad` `.X` is being checked.
+- **CellTypist expression warning.** CellTypist warned on every run that the input does not look like log1p-normalised counts (training used `check_expression=False`). `AIDA.h5ad` `.X` is log1p-normalised to 10,000 counts per cell (maximum 8.08, non-integer, back-transformed row sums about 10,000), so the input is correct. The warning most likely arises because the check sees only the 2,000 highly variable genes, whose counts do not sum to 10,000.
 
 ## Future work
 
@@ -159,10 +162,8 @@ In each cohort notebook, the long training cell is marked with a ⚠️ warning.
 |---|---|
 | `aida_summary_analysis_v2.ipynb` | Runs per proportion, dose-response curves, macro-F1 slopes (all / fine / coarse labels), per-cell-type slopes and consistency, Indian label support. Outputs to `outputs/summary_v2/`. |
 
-### SG Chinese deep dives
+### Data checks
 
 | Notebook | Description |
 |---|---|
-| `aida_chinese_bcell_analysis.ipynb` | Generic B cell F1 decline with more SG Chinese reference donors |
-| `aida_chinese_nk_analysis.ipynb` | Generic NK cell F1 gain and Level-4 annotation composition |
-| `aida_chinese_rare_cells_analysis.ipynb` | ILC, dnT, and pre-conventional DC: rare cell type F1 and per-run diagnostics |
+| `aida_A_checks.ipynb` | Metadata checks on `AIDA.h5ad`, no training: expression normalisation, Indian label granularity, `NK_unknown` / `B_unknown` origin, donors and cells per group, generic B and NK shares with and without Indian donors, QC flags among coarse labels |
